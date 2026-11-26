@@ -16,7 +16,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 // Function to make the API request
 function makeApiRequest(sendResponse) {
-    fetch("https://api.almonium.com/api/v1/users/me", {
+    fetch("https://api.almonium.com/v1/users/me", {
         method: "GET",
         credentials: "include"  // Ensures cookies are sent
     })
@@ -41,7 +41,7 @@ function makeApiRequest(sendResponse) {
 
 // Function to refresh the token
 function refreshToken(sendResponse) {
-    fetch("https://api.almonium.com/api/v1/public/auth/refresh-token", {
+    fetch("https://api.almonium.com/v1/public/auth/refresh-token", {
         method: "POST",
         credentials: "include"  // Ensures cookies are sent
     })
