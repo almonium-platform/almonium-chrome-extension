@@ -10,3 +10,7 @@ Main features:
 * Floating icon isn't injected in input fields.
 * User can enable/disable the extension by clicking on the icon in the browser's toolbar.
 * Extension uses cookies to authenticate the user.
+
+## Status
+
+This extension has never been published to the Chrome Web Store. It only runs when loaded unpacked from this repository (`chrome://extensions` → Developer mode → Load unpacked), so there are no installed copies to keep compatible when the API changes.
