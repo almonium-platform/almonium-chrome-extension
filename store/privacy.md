@@ -38,7 +38,7 @@ Proposed selections for the publisher to verify against the dashboard definition
 
 ## Publisher checks before certification
 
-- Verify which services receive selections. The backend can send the entry and language to ngrams.dev for book frequency in English, German and Russian. The separate sentence field is excluded. Almonium supplies the dictionary meanings. Review provider terms and downstream use before submission.
+- Verify which services receive selections. Almonium's own dictionary supplies the meanings and word frequency, so a lookup is not passed to an outside dictionary or frequency service.
 - Listen uses Chrome's speech voices. When only an online voice exists for the language, Chrome sends the word to Google. This happens only when the reader clicks Listen.
 - The lookup log retains short normalized queries and hashed requester identifiers for about 90 days. Daily counts retain query text without the identifier. Check retention, access controls and deletion handling for potentially sensitive text.
 - Check direct visits and navigation within Discover with analytics enabled. Search text and optional context appear in the browser address. Confirm Google Analytics and PostHog events exclude both, including referrer and session properties.

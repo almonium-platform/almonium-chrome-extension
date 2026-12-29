@@ -14,7 +14,7 @@ Choose “Use this sentence” to include the surrounding sentence. Pick a meani
 You can look up words without an account. Saving requires an Almonium account. If you are signed out, the word waits until you sign in or close Chrome. Free accounts support saving, subject to plan limits. Chrome restricts extensions on some pages.
 
 Privacy
-Almonium needs page access to show the icon and dictionary card where you read. Selecting text alone sends nothing. A lookup sends the selected text and languages to Almonium. For English, German and Russian, Almonium checks word frequency by sending the entry and language to ngrams.dev. Listen uses Chrome’s voices, and an online voice sends the word to Google. The sentence stays on your device unless you choose to include it. Opening Discover puts your search in the Almonium page address and browser history. We exclude your search and sentence from Google Analytics and PostHog. Your original page address and browsing history are not sent by the extension.
+Almonium needs page access to show the icon and dictionary card where you read. Selecting text alone sends nothing. A lookup sends the selected text and languages to Almonium. Listen uses Chrome’s voices, and an online voice sends the word to Google. The sentence stays on your device unless you choose to include it. Opening Discover puts your search in the Almonium page address and browser history. We exclude your search and sentence from Google Analytics and PostHog. Your original page address and browsing history are not sent by the extension.
 
 Privacy policy
 https://almonium.com/privacy-policy
