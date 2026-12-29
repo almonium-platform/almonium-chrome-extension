@@ -8,6 +8,12 @@
   "host_permissions": ["https://api.almonium.com/*", "https://almonium.com/*"],
   "background": {"service_worker": "background.js"},
   "action": {"default_popup": "popup.html"},
+  "commands": {
+    "look-up": {
+      "suggested_key": {"default": "Alt+A"},
+      "description": "Look up the selected text"
+    }
+  },
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -16,7 +22,7 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["shared.js", "content.js"],
+      "js": ["shared.js", "card.js", "content.js"],
       "run_at": "document_end"
     },
     {

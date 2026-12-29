@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Welcome to Almonium</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="shared.js"></script>
+    <script defer src="card.js"></script>
+    <script defer src="settings.js"></script>
+    <script defer src="content.js"></script>
+</head>
+<body class="welcome">
+    <header><img src="icons/icon48.png" alt="">Almonium</header>
+    <h1>Look up words where you read them</h1>
+    <h2>1. Choose your languages</h2>
+    <label class="settings" id="source" data-label="Reading"></label>
+    <label class="settings" id="target" data-label="Translate to"></label>
+    <h2>2. Try it here</h2>
+    <p>Double-click a word below, then click the Almonium icon that appears.</p>
+    <p class="sample" lang="en">We sat on the bank and watched the boats. The current was gentle, and nobody was in a hurry to leave.</p>
+    <p id="shortcut" hidden>You can also select text and press <kbd></kbd>, or right-click and choose “Look up with Almonium”.</p>
+    <h2>3. Keep the words you want</h2>
+    <p>Lookups work without an account. Sign in to Almonium to save meanings to Review.</p>
+    <div id="account" role="status">Checking your account…</div>
+    <h2>Your preferences</h2>
+    <label class="settings">Show icon on selection<input id="enabled" type="checkbox"></label>
+    <label class="settings">Appearance<select id="appearance">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+    </select></label>
+    <p>Tabs that were already open need a refresh before Almonium works in them. To keep the icon in reach, open Chrome’s puzzle-piece menu and pin Almonium.</p>
+    <p>Selecting text sends nothing. A lookup sends the text and languages to Almonium. <a href="https://almonium.com/privacy-policy#chrome-extension" target="_blank" rel="noreferrer">Privacy ↗</a></p>
+</body>
+</html>

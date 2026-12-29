@@ -335,24 +335,44 @@ function languageCode(tag) {
     return Object.hasOwn(languages, code) ? code : 'EN';
 }
 
-function languageSelect(label, current, automatic = false) {
+// Recent and account languages come first, then the full list.
+function languageSelect(label, current, settings, automatic = false) {
+    const account = settings.accountLanguages;
+    const first = [...new Set([...settings.recent, ...account?.fluent ?? [], ...account?.learning ?? []])]
+        .filter(code => Object.hasOwn(languages, code)).slice(0, 8);
     const select = document.createElement('select');
     select.setAttribute('aria-label', label);
     if (automatic) select.add(new Option('Page language', 'auto'));
-    for (const [code, name] of Object.entries(languages)) {
-        select.add(new Option(name, code));
-    }
+    const group = (title, codes) => {
+        const options = document.createElement('optgroup');
+        options.label = title;
+        options.append(...codes.map(code => new Option(languages[code], code)));
+        select.append(options);
+    };
+    if (first.length) group('Your languages', first);
+    group('All languages', Object.keys(languages).filter(code => !first.includes(code)));
     select.value = current;
     return select;
 }
 
-function getSettings() {
-    return chrome.storage.local.get({
+async function rememberLanguage(code) {
+    if (!Object.hasOwn(languages, code)) return;
+    const {recent} = await chrome.storage.local.get({recent: []});
+    await chrome.storage.local.set({recent: [code, ...recent.filter(other => other !== code)].slice(0, 5)});
+}
+
+async function getSettings() {
+    const settings = await chrome.storage.local.get({
         isFloatingIconEnabled: true,
         appearance: 'system',
         source: 'auto',
-        target: languageCode(chrome.i18n.getUILanguage()),
+        target: null,
+        recent: [],
+        accountLanguages: null,
     });
+    // Until the reader picks one, translate into a language they told Almonium they speak.
+    settings.target ??= settings.accountLanguages?.fluent[0] ?? languageCode(chrome.i18n.getUILanguage());
+    return settings;
 }
 
 // The service worker loads this file too and has no matchMedia.

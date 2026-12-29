@@ -153,3 +153,85 @@ test('settings update open pages, editable selections stay private, failed looku
     await wait('main', 'No dictionary entry');
     assert.equal(count, 2);
 });
+
+test('popup search, account languages and a save finished after signing in', async t => {
+    const {context, popup} = await browser(t);
+    const worker = context.serviceWorkers()[0];
+    let signedIn = false;
+    const lookups = [];
+    const writes = [];
+    await context.route('https://almonium.com/discover', route => route.fulfill({contentType: 'text/html', body: '<html></html>'}));
+    await context.route('https://api.almonium.com/v1/**', route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/users/me')) return route.fulfill({status: signedIn ? 200 : 401, json: {
+            email: 'reader@example.test', fluentLangs: ['PL'], learners: [{language: 'DE', active: true}],
+        }});
+        if (url.pathname.endsWith('/cards')) {
+            writes.push(route.request().postDataJSON());
+            return route.fulfill({status: 201, headers: {
+                'Access-Control-Allow-Origin': 'https://almonium.com', 'Access-Control-Allow-Credentials': 'true',
+            }, json: {id: 1}});
+        }
+        lookups.push(url.pathname);
+        return route.fulfill({json: sheet});
+    });
+    const badge = () => worker.evaluate(() => chrome.action.getBadgeText({}));
+    const find = async word => {
+        await popup.getByRole('searchbox').fill(word);
+        await popup.getByRole('button', {name: 'Look up'}).click();
+        await popup.locator('.sense').first().waitFor();
+    };
+    await popup.bringToFront();
+    await popup.reload();
+    await popup.getByText('Not signed in').waitFor();
+    await popup.getByLabel('Appearance').selectOption('dark');
+    await find('bank');
+    assert.match(await popup.locator('.card').getAttribute('class'), /dark/);
+    assert.match(lookups.at(-1), /EN\/UK$/);
+    await popup.getByRole('button', {name: 'Swap languages'}).click();
+    await popup.waitForTimeout(200);
+    assert.match(lookups.at(-1), /UK\/EN$/);
+    await popup.getByRole('button', {name: 'Save to Review'}).click();
+    await popup.getByText('We’ll keep this word ready').waitFor();
+    assert.equal(await badge(), '1');
+    assert.equal(writes.length, 0);
+
+    signedIn = true;
+    await context.addCookies([{name: 'XSRF-TOKEN', value: 'fixture', domain: '.almonium.com', path: '/', secure: true}]);
+    // Forget the explicit choice: the account's fluent and learning languages take over.
+    await worker.evaluate(() => chrome.storage.local.remove('target'));
+    await popup.reload();
+    await popup.getByRole('button', {name: 'Finish saving'}).click();
+    await popup.getByText('Saved to Review ✓').waitFor();
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].entry, 'bank');
+    assert.equal(await badge(), '');
+    assert.equal(await popup.getByLabel('Translate to').inputValue(), 'PL');
+    await find('bank');
+    assert.match(lookups.at(-1), /DE\/PL$/);
+    // The same card, still open elsewhere, must not be written twice.
+    const again = await popup.evaluate(card => chrome.runtime.sendMessage({action: 'save', card}), writes[0]);
+    assert.equal(again.status, 200);
+});
+
+test('the welcome page opens on install and looks words up; the shortcut reaches a selection', async t => {
+    const {context, page, select, wait} = await browser(t);
+    await context.route('https://api.almonium.com/v1/**', route => route.request().url().includes('/users/me')
+        ? route.fulfill({status: 401}) : route.fulfill({json: sheet}));
+    const worker = context.serviceWorkers()[0];
+    const welcome = context.pages().find(p => p.url().endsWith('/welcome.html'));
+    assert.ok(welcome);
+    await welcome.bringToFront();
+    await welcome.reload();
+    await welcome.getByText('Not signed in').waitFor();
+    await welcome.locator('.sample').dblclick({position: {x: 125, y: 32}});
+    assert.equal(await welcome.evaluate(() => document.documentElement.lastElementChild.tagName), 'DIV');
+
+    await page.bringToFront();
+    await select();
+    await worker.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({active: true, lastFocusedWindow: true});
+        chrome.commands.onCommand.dispatch('look-up', tab);
+    });
+    await wait('.sense');
+});

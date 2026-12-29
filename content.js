@@ -20,35 +20,6 @@
         if (!enabled && current?.launcher) close();
     });
 
-    function element(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text) node.textContent = text;
-        return node;
-    }
-
-    function button(className, label, click) {
-        const node = element('button', className, label);
-        node.type = 'button';
-        node.addEventListener('click', click);
-        return node;
-    }
-
-    function link(label, url) {
-        const node = element('a', '', label);
-        node.href = url;
-        node.target = '_blank';
-        node.rel = 'noopener noreferrer';
-        return node;
-    }
-
-    function logo() {
-        const image = element('img');
-        image.src = chrome.runtime.getURL('icons/icon48.png');
-        image.alt = '';
-        return image;
-    }
-
     function close() {
         if (!current) return;
         clearTimeout(current.timeout);
@@ -154,153 +125,8 @@
     async function showCard({entry, language, range}) {
         const preview = sentence(range, entry, language);
         const view = mount(range, false);
-        const box = view.box;
-        box.setAttribute('role', 'dialog');
-        box.setAttribute('aria-label', 'Almonium dictionary');
-        const header = element('header');
-        const dismiss = button('close', '×', close);
-        dismiss.setAttribute('aria-label', 'Close');
-        const body = element('main');
-        body.setAttribute('aria-live', 'polite');
-        const footer = element('footer');
-        box.append(header, body, footer);
         const settings = await getSettings();
-        if (view !== current) return;
-        const source = languageSelect('Reading language', settings.source === 'auto' ? language : settings.source);
-        const target = languageSelect('Translation language', settings.target);
-        header.append(logo(), source, element('span', '', '→'), target, dismiss);
-        let context = '';
-        let request = 0;
-        let chosenKey;
-        const saved = new Set();
-
-        function addContext(sheet) {
-            const section = element('section');
-            const quote = element('blockquote');
-            const index = preview.indexOf(entry);
-            quote.append(preview.slice(0, index), element('mark', '', entry), preview.slice(index + entry.length));
-            quote.dir = 'auto';
-            const toggle = button('text', context ? 'Remove sentence' : 'Use this sentence', () => {
-                context = context ? '' : preview;
-                load();
-            });
-            toggle.title = context ? 'Look up the selection alone' : 'Send this sentence to Almonium for context and include it in Review';
-            section.append(quote, toggle);
-            if (sheet.resolutionStatus === 'matched') section.append(element('small', '', 'Context match first'));
-            body.append(section);
-        }
-
-        async function load() {
-            const id = ++request;
-            const title = element('h2', '', entry);
-            title.dir = 'auto';
-            body.replaceChildren(title, element('p', 'notice', 'Looking it up…'));
-            footer.replaceChildren(link('Open in Discover ↗', discoverUrl(entry, source.value, context)));
-            const result = await chrome.runtime.sendMessage({
-                action: 'lookup', entry, source: source.value, target: target.value, context,
-            }).catch(() => null);
-            if (id !== request || view !== current) return;
-            const sheet = result?.sheet;
-            body.replaceChildren(title);
-            if (!sheet) {
-                const message = result?.status === 429 ? 'Too many lookups. Try again shortly.'
-                    : result?.status === 202 ? 'This entry is being written.' : 'Couldn’t reach Discover.';
-                body.append(element('p', 'notice', message), button('text', 'Try again', load));
-                return;
-            }
-            const senses = sheet.senses.filter(s => s.translations?.length || s.definition);
-            const first = senses[0];
-            title.textContent = first?.headword || sheet.entry;
-            title.lang = sheet.language;
-            if (sheet.language !== source.value) {
-                body.prepend(element('small', '', 'Found in ' + languages[sheet.language]));
-            }
-            const meta = element('div', 'meta');
-            const ipa = element('span', 'ipa');
-            meta.append(ipa);
-            if (sheet.frequency?.band) meta.append(element('span', 'band', sheet.frequency.band));
-            body.append(meta);
-            if (preview) addContext(sheet);
-            const open = link('Discover ↗', discoverUrl(entry, sheet.language, context));
-            footer.replaceChildren(open);
-            if (!first) {
-                body.append(element('p', 'notice', sheet.miss?.kind === 'NAME' ? 'This looks like a name.' : 'No dictionary entry found.'));
-                for (const word of sheet.miss?.suggestions?.slice(0, 3) ?? []) {
-                    body.append(link(word, discoverUrl(word, sheet.language)));
-                }
-                return;
-            }
-            renderSenses(sheet, senses, open, ipa);
-        }
-
-        function renderSenses(sheet, senses, open, ipa) {
-            const list = element('div', 'senses');
-            const status = element('div', 'status');
-            status.setAttribute('role', 'status');
-            let chosen;
-            let saving = false;
-            const save = button('save', 'Save to Review', async () => {
-                const sense = chosen;
-                saving = true;
-                updateSave();
-                status.replaceChildren();
-                const response = await chrome.runtime.sendMessage({
-                    action: 'save', card: reviewCard(sheet, sense, context),
-                }).catch(() => null);
-                if (response?.status === 200 || response?.status === 201) {
-                    saved.add(key(sense));
-                    status.append(link('View in Review ↗', 'https://almonium.com/review'));
-                } else if (response?.status === 401) {
-                    status.append(link('Sign in to Almonium', 'https://almonium.com/auth'), ' then try again.');
-                } else {
-                    status.textContent = 'Save couldn’t be confirmed. Check Review before trying again.';
-                }
-                saving = false;
-                updateSave();
-            });
-            const key = sense => sense.key || [sheet.language, sheet.entry, sense.index].join('/');
-            function updateSave() {
-                const done = saved.has(key(chosen));
-                save.disabled = saving || done;
-                save.textContent = saving ? 'Saving…' : done ? 'Saved to Review ✓' : 'Save to Review';
-                save.classList.toggle('done', done);
-            }
-            function choose(sense, row) {
-                chosen = sense;
-                const readings = sheet.pronunciations?.filter(p => p.ipa && (!p.senses?.length || p.senses.includes(sense.index))) ?? [];
-                const reading = readings.find(p => p.matchesContext) ?? readings[0];
-                ipa.textContent = reading?.ipa || sense.transcription || '';
-                if (sense.headword) body.querySelector('h2').textContent = sense.headword;
-                for (const item of list.children) item.setAttribute('aria-pressed', String(item === row));
-                open.href = discoverUrl(entry, sheet.language, context, sense.key);
-                status.replaceChildren();
-                updateSave();
-            }
-            for (const [index, sense] of senses.entries()) {
-                const row = button('sense', '', () => {
-                    chosenKey = sense.key;
-                    choose(sense, row);
-                });
-                const copy = element('span', 'copy');
-                const translation = sense.translations.join(', ');
-                const meaning = element('strong', '', translation || sense.definition);
-                meaning.dir = 'auto';
-                copy.append(meaning);
-                if (translation && sense.definition) copy.append(element('span', 'definition', sense.definition));
-                if (sense.examples?.[0]?.text) copy.append(element('em', '', sense.examples[0].text));
-                const tag = [sense.partOfSpeech?.toLowerCase(), sense.cefr].filter(Boolean).join(' · ');
-                row.append(element('span', 'number', String(index + 1)), copy, element('small', '', tag));
-                list.append(row);
-            }
-            body.append(list);
-            footer.replaceChildren(status, save, open);
-            const selectedIndex = chosenKey ? senses.findIndex(s => s.key === chosenKey) : -1;
-            const index = Math.max(0, selectedIndex);
-            choose(senses[index], list.children[index]);
-        }
-        source.onchange = target.onchange = load;
-        dismiss.focus({preventScroll: true});
-        load();
+        if (view === current) buildCard(view.box, {entry, language, preview, settings, onClose: close});
     }
 
     document.addEventListener('pointerdown', event => {
@@ -327,7 +153,8 @@
     chrome.runtime.onMessage.addListener((message, sender, respond) => {
         if (message.action !== 'showCard') return;
         const selection = selected();
-        if (!selection || selection.entry.replace(/\s+/g, ' ') !== message.entry.replace(/\s+/g, ' ')) {
+        // The keyboard shortcut sends no entry and takes whatever is selected.
+        if (!selection || (message.entry && selection.entry.replace(/\s+/g, ' ') !== message.entry.replace(/\s+/g, ' '))) {
             respond(false);
             return;
         }

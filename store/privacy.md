@@ -8,7 +8,7 @@ Help readers learn vocabulary from text they select on web pages by showing dict
 
 ### storage
 
-Remember the reading language, translation language, floating icon and appearance preferences in chrome.storage.local on this device. The extension does not store passwords or session tokens.
+Remember the reading language, translation language, floating icon and appearance preferences, plus recent languages and the fluent and learning languages from the signed-in Almonium account, in chrome.storage.local on this device. Hold one card in chrome.storage.session while the reader signs in to save it. Chrome clears that when it closes. The extension does not store passwords or session tokens.
 
 ### contextMenus
 
@@ -18,7 +18,7 @@ Offer “Look up with Almonium” for selected text on HTTP and HTTPS pages, inc
 
 Readers can select words on any ordinary HTTP or HTTPS page. A top-frame content script reads the selection, nearby sentence and language tag locally to position the icon and show the dictionary card. It needs to detect selections before a toolbar click. Selecting text alone sends nothing. A lookup sends the selected text and languages to api.almonium.com. The sentence is sent only if the reader chooses to include it. The extension does not transmit the original page address, title or browsing history.
 
-Access to api.almonium.com allows dictionary lookups and session checks when the toolbar popup opens or a card is saved. Access to almonium.com lets the extension find or open an Almonium tab and save the chosen card using the site's own session and anti-forgery token. Only the bundled stylesheet and icon are exposed to ordinary pages.
+Access to api.almonium.com allows dictionary lookups and session checks when the welcome page or toolbar popup opens or a card is saved. Access to almonium.com lets the extension find or open an Almonium tab and save the chosen card using the site's own session and anti-forgery token. Only the bundled stylesheet and icon are exposed to ordinary pages.
 
 ## Data usage
 
@@ -29,7 +29,7 @@ Proposed selections for the publisher to verify against the dashboard definition
 | Category | Recommended answer and reason |
 | --- | --- |
 | Website content | Yes. Selected text, optional sentence and language information go to Almonium for lookup and, if chosen, review. |
-| Personally identifiable information | Yes. The toolbar popup displays the signed-in account email without storing it. Saves are linked to that account, and the service uses a pseudonymous requester identifier for lookup counts. |
+| Personally identifiable information | Yes. The welcome page and toolbar popup display the signed-in account email without storing it. Saves are linked to that account, and the service uses a pseudonymous requester identifier for lookup counts. |
 | Authentication information | Yes. Existing session cookies and an anti-forgery token authenticate account checks and saves. |
 | Location | Yes. The service uses the network IP address to derive a guest identifier. No GPS permission is requested. |
 | User activity | Yes. The service records lookup actions, timestamps and outcomes. Pointer and keyboard events for positioning and dismissal stay local. |
@@ -39,6 +39,7 @@ Proposed selections for the publisher to verify against the dashboard definition
 ## Publisher checks before certification
 
 - Verify which services receive selections. The backend can send the entry and language to ngrams.dev for book frequency in English, German and Russian. The separate sentence field is excluded. Almonium supplies the dictionary meanings. Review provider terms and downstream use before submission.
+- Listen uses Chrome's speech voices. When only an online voice exists for the language, Chrome sends the word to Google. This happens only when the reader clicks Listen.
 - The lookup log retains short normalized queries and hashed requester identifiers for about 90 days. Daily counts retain query text without the identifier. Check retention, access controls and deletion handling for potentially sensitive text.
 - Check direct visits and navigation within Discover with analytics enabled. Search text and optional context appear in the browser address. Confirm Google Analytics and PostHog events exclude both, including referrer and session properties.
 - Confirm there is no prohibited sale or transfer, unrelated use, advertising use or use for credit decisions. Verify human access restrictions and that all processors comply with Limited Use. Only the publisher should make the dashboard certifications.
