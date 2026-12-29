@@ -7,7 +7,14 @@
   "permissions": ["storage", "contextMenus"],
   "host_permissions": ["https://api.almonium.com/*", "https://almonium.com/*"],
   "background": {"service_worker": "background.js"},
-  "action": {"default_popup": "popup.html"},
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/toolbar16.png",
+      "24": "icons/toolbar24.png",
+      "32": "icons/toolbar32.png"
+    }
+  },
   "commands": {
     "look-up": {
       "suggested_key": {"default": "Alt+A"},
