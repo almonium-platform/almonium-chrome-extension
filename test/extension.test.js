@@ -235,3 +235,24 @@ test('the welcome page opens on install and looks words up; the shortcut reaches
     });
     await wait('.sense');
 });
+
+test('the icon never appears before its styles', async t => {
+    const {page, select, wait} = await browser(t);
+    await page.bringToFront();
+    // Record every state the page could paint, from the moment the icon is added.
+    await page.evaluate(() => {
+        window.seen = [];
+        const record = () => {
+            const host = document.documentElement.lastElementChild;
+            if (host.tagName === 'DIV') window.seen.push([getComputedStyle(host).opacity, Math.round(host.getBoundingClientRect().width)]);
+        };
+        new MutationObserver(record).observe(document.documentElement, {childList: true, attributes: true, subtree: true});
+        (function frame() { record(); requestAnimationFrame(frame); })();
+    });
+    await select();
+    await wait('.trigger');
+    await page.waitForTimeout(300);
+    const visible = (await page.evaluate(() => window.seen)).filter(([opacity]) => opacity !== '0');
+    assert.ok(visible.length);
+    assert.deepEqual([...new Set(visible.map(([, width]) => width))], [36]);
+});

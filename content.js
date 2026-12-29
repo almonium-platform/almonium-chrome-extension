@@ -43,11 +43,13 @@
     function mount(range, launcher) {
         close();
         const host = element('div');
-        host.style.cssText = 'all:initial!important;position:fixed!important;z-index:2147483647!important;display:block!important;width:max-content!important;direction:ltr!important';
+        host.style.cssText = 'all:initial!important;position:fixed!important;z-index:2147483647!important;display:block!important;width:max-content!important;direction:ltr!important;opacity:0!important';
         const root = host.attachShadow({mode: 'closed'});
         const style = element('link');
         style.rel = 'stylesheet';
         style.href = chrome.runtime.getURL('styles.css');
+        // Unstyled, the logo would flash at full size. Opacity keeps the card focusable meanwhile.
+        style.onload = style.onerror = () => host.style.removeProperty('opacity');
         const box = element('div', launcher ? 'launcher' : 'card');
         applyAppearance(box, appearance);
         const rect = range.getBoundingClientRect();
