@@ -141,6 +141,14 @@ test('settings update open pages, editable selections stay private, failed looku
     await select();
     await click('.trigger');
     await wait('main', 'Try again');
+    const looks = async () => [await read('.card', 'classList.contains("dark")'), await popup.evaluate(() => document.body.classList.contains('dark'))];
+    const appearance = popup.getByLabel('Appearance');
+    for (const [choice, system, dark] of [['system', 'light', false], ['dark', 'light', true], ['light', 'dark', false], ['system', 'dark', true]]) {
+        await Promise.all([page, popup].map(p => p.emulateMedia({colorScheme: system})));
+        await appearance.selectOption(choice);
+        await page.waitForTimeout(150);
+        assert.deepEqual(await looks(), [dark, dark], choice + ' on ' + system);
+    }
     await click('main button');
     await wait('main', 'No dictionary entry');
     assert.equal(count, 2);

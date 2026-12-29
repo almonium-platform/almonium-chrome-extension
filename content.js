@@ -1,9 +1,21 @@
 (() => {
     let current;
     let enabled = true;
-    getSettings().then(settings => enabled = settings.isFloatingIconEnabled);
+    let appearance = 'system';
+    const restyle = () => { if (current) applyAppearance(current.box, appearance); };
+    getSettings().then(settings => {
+        enabled = settings.isFloatingIconEnabled;
+        appearance = settings.appearance;
+        restyle();
+    });
+    systemDark.addEventListener('change', restyle);
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area !== 'local' || !changes.isFloatingIconEnabled) return;
+        if (area !== 'local') return;
+        if (changes.appearance) {
+            appearance = changes.appearance.newValue ?? 'system';
+            restyle();
+        }
+        if (!changes.isFloatingIconEnabled) return;
         enabled = changes.isFloatingIconEnabled.newValue ?? true;
         if (!enabled && current?.launcher) close();
     });
@@ -66,6 +78,7 @@
         style.rel = 'stylesheet';
         style.href = chrome.runtime.getURL('styles.css');
         const box = element('div', launcher ? 'launcher' : 'card');
+        applyAppearance(box, appearance);
         const rect = range.getBoundingClientRect();
         const space = Math.max(rect.top, innerHeight - rect.bottom) - 16;
         if (!launcher && space >= 300) box.style.maxHeight = Math.min(space, 545) + 'px';

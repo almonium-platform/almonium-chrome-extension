@@ -16,23 +16,21 @@
     text-align: left;
     overflow-wrap: anywhere;
 }
-@media (prefers-color-scheme: dark) {
-    .card, .launcher, body {
-        color-scheme: dark;
-        /* Night tokens from almonium-fe/src/styles/variables.less. */
-        --ink: #f1eaef;
-        --sub: #beb2c2;
-        --link: #cba3e0;
-        --plum: #d98ba8;
-        --on-plum: #14111a;
-        --paper: #1e1a26;
-        --line: #332c3c;
-        --tint: #322b3b;
-        --green: #7cc7b6;
-        --mint: #15302b;
-    }
-    img {content: url(icons/logo-tint.svg)}
+.dark {
+    color-scheme: dark;
+    /* Night tokens from almonium-fe/src/styles/variables.less. */
+    --ink: #f1eaef;
+    --sub: #beb2c2;
+    --link: #cba3e0;
+    --plum: #d98ba8;
+    --on-plum: #14111a;
+    --paper: #1e1a26;
+    --line: #332c3c;
+    --tint: #322b3b;
+    --green: #7cc7b6;
+    --mint: #15302b;
 }
+.dark img {content: url(icons/logo-tint.svg)}
 * {box-sizing: border-box}
 .card, .launcher {
     box-shadow: 0 8px 36px #27142e28, 0 2px 8px #27142e15;

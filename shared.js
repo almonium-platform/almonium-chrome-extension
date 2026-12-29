@@ -349,9 +349,17 @@ function languageSelect(label, current, automatic = false) {
 function getSettings() {
     return chrome.storage.local.get({
         isFloatingIconEnabled: true,
+        appearance: 'system',
         source: 'auto',
         target: languageCode(chrome.i18n.getUILanguage()),
     });
+}
+
+// The service worker loads this file too and has no matchMedia.
+const systemDark = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+
+function applyAppearance(node, appearance) {
+    node.classList.toggle('dark', appearance === 'dark' || (appearance === 'system' && systemDark.matches));
 }
 
 function discoverUrl(entry, language, context, senseId) {

@@ -8,7 +8,7 @@ Help readers learn vocabulary from text they select on web pages by showing dict
 
 ### storage
 
-Remember the reading language, translation language and floating icon preference in chrome.storage.local on this device. The extension does not store passwords or session tokens.
+Remember the reading language, translation language, floating icon and appearance preferences in chrome.storage.local on this device. The extension does not store passwords or session tokens.
 
 ### contextMenus
 

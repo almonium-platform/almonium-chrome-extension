@@ -1,4 +1,14 @@
+applyAppearance(document.body, 'system');
 getSettings().then(settings => {
+    const appearance = document.getElementById('appearance');
+    const restyle = () => applyAppearance(document.body, appearance.value);
+    appearance.value = settings.appearance;
+    appearance.onchange = () => {
+        restyle();
+        chrome.storage.local.set({appearance: appearance.value});
+    };
+    systemDark.addEventListener('change', restyle);
+    restyle();
     const enabled = document.getElementById('enabled');
     enabled.checked = settings.isFloatingIconEnabled;
     enabled.onchange = () => chrome.storage.local.set({isFloatingIconEnabled: enabled.checked});
