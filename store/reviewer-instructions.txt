@@ -1,0 +1,6 @@
+Lookups work without signing in. After installing, open https://example.com/ and select “domain” in the paragraph.
+
+1. In the Almonium toolbar popup set Reading to English and Translate to Ukrainian. Leave Show icon on selection enabled.
+2. Select “domain” and click the floating Almonium icon. A dictionary card opens. Choose “Use this sentence” to include the preview, then “Remove sentence” to repeat the lookup without it. Click Discover to open the full entry.
+3. Turn off Show icon on selection. Select the word and right-click → Look up with Almonium. The card still opens.
+4. Signed out, choose Save to Review. Follow the sign-in link to https://almonium.com/auth and use the test account in the private fields. The toolbar popup then shows the account that receives saved cards. Return to the article and repeat the lookup. Choose a meaning and click Save to Review once. Expect “Saved to Review ✓”. A background Almonium tab may open to save with the website session. Check https://almonium.com/review in the same profile.

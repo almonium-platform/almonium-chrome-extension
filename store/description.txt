@@ -1,0 +1,21 @@
+Does “bank” mean a place to keep money or the edge of a river? Select the word as you read, compare the meanings beside the sentence, and save the one that fits.
+
+Look up a word or phrase
+• Select text on a web page and click the Almonium icon, or right-click and choose “Look up with Almonium”.
+• Compare translations, definitions, examples and pronunciation when available.
+• Set your reading and translation languages in the toolbar, or change them for just one lookup.
+• Turn off the floating icon if you prefer the right-click menu.
+
+Keep the context
+Choose “Use this sentence” to include the surrounding sentence. Pick a meaning and choose “Save to Review” to make a vocabulary card in Almonium. Open Discover for the full entry.
+
+You can look up words without an account. Saving requires an Almonium account. Free accounts support saving, subject to plan limits. Chrome restricts extensions on some pages.
+
+Privacy
+Almonium needs page access to show the icon and dictionary card where you read. Selecting text alone sends nothing. A lookup sends the selected text and languages to Almonium. For English, German and Russian, Almonium checks word frequency by sending the entry and language to ngrams.dev. The sentence stays on your device unless you choose to include it. Opening Discover puts your search in the Almonium page address and browser history. We exclude your search and sentence from Google Analytics and PostHog. Your original page address and browsing history are not sent by the extension.
+
+Privacy policy
+https://almonium.com/privacy-policy
+
+Support
+support@almonium.com

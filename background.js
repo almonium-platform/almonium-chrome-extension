@@ -1,105 +1,89 @@
-let isFloatingIconEnabled = true;  // Default state: floating icon is enabled
-// Listen for the toggle request from popup.js
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.action === "toggleFloatingIcon") {
-        isFloatingIconEnabled = !isFloatingIconEnabled;  // Toggle the state
-        console.log("Floating icon is now " + (isFloatingIconEnabled ? "enabled" : "disabled"));
-    }
-});
+importScripts('shared.js');
 
-// Provide this state to content.js when it needs it
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.action === "checkFloatingIconState") {
-        sendResponse({ isEnabled: isFloatingIconEnabled });
-    }
-});
+const api = 'https://api.almonium.com/v1';
+const app = 'https://almonium.com';
+const menu = 'almoniumDiscover';
 
-// Function to make the API request
-function makeApiRequest(sendResponse) {
-    fetch("https://api.almonium.com/v1/users/me", {
-        method: "GET",
-        credentials: "include"  // Ensures cookies are sent
-    })
-        .then(response => {
-            if (response.status === 401) {
-                // If 401 Unauthorized, attempt to refresh the token
-                refreshToken(sendResponse);
-            } else if (response.status === 403) {
-                // If 403, open the sign-in page
-                chrome.tabs.create({ url: "https://almonium.com/auth#sign-in" });
-                sendResponse({ status: response.status, message: "Failed to refresh token, redirecting to sign-in" });
-            } else {
-                // Send response status back to popup.js
-                sendResponse({ status: response.status });
-            }
-        })
-        .catch(error => {
-            console.error("API call error:", error);
-            sendResponse({ status: "error", error: error.message });
-        });
-}
-
-// Function to refresh the token
-function refreshToken(sendResponse) {
-    fetch("https://api.almonium.com/v1/public/auth/refresh-token", {
-        method: "POST",
-        credentials: "include"  // Ensures cookies are sent
-    })
-        .then(refreshResponse => {
-            if (refreshResponse.status === 200) {
-                // Token refreshed successfully, retry the original request
-                makeApiRequest(sendResponse);
-            } else if (refreshResponse.status === 403) {
-                // If refresh fails with 403, open the sign-in page
-                chrome.tabs.create({ url: "https://almonium.com/auth#sign-in" });
-                sendResponse({ status: refreshResponse.status, message: "Failed to refresh token, redirecting to sign-in" });
-            } else {
-                // If refresh fails with any other error, return the status
-                sendResponse({ status: refreshResponse.status, message: "Failed to refresh token" });
-            }
-        })
-        .catch(error => {
-            console.error("Refresh token error:", error);
-            sendResponse({ status: "error", error: error.message });
-        });
-}
-
-// Listen for messages from popup.js
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.action === 'checkStatus') {
-        makeApiRequest(sendResponse);
-    }
-    return true; // Required to indicate that the response is async
-});
-// Create a context menu for text selection
 chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.create({
-        id: 'almoniumDiscover',
-        title: 'Discover on Almonium',
-        contexts: ['selection']
+        id: menu,
+        title: 'Look up with Almonium',
+        contexts: ['selection'],
+        documentUrlPatterns: ['https://*/*', 'http://*/*'],
     });
 });
 
-// Listen for the context menu click event
-chrome.contextMenus.onClicked.addListener((info, tab) => {
-    if (info.menuItemId === 'almoniumDiscover') {
-        const selectedText = info.selectionText;
-        const discoverUrl = `https://almonium.com/discover?text=${encodeURIComponent(selectedText)}`;
-
-        // Open a new tab with the discover URL
-        chrome.tabs.create({ url: discoverUrl });
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    if (info.menuItemId !== menu || info.editable) return;
+    const entry = info.selectionText?.trim();
+    if (!entry || entry.length > 300) return;
+    try {
+        await chrome.tabs.sendMessage(tab.id, {action: 'showCard', entry}, {frameId: info.frameId ?? 0});
+    } catch {
+        // Restricted pages and tabs opened before the extension was installed.
+        const {source} = await getSettings();
+        const url = source === 'auto' ? app + '/discover?' + new URLSearchParams({text: entry})
+            : discoverUrl(entry, source);
+        await chrome.tabs.create({url});
     }
 });
-// Listen for messages from content scripts
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    console.log("Message received in background.js: ", message); // Log to ensure message is received
-    if (message.action === "openTab") {
-        const selectedText = message.text;
-        const discoverUrl = `https://almonium.com/discover?text=${encodeURIComponent(selectedText)}`;
 
-        // Open a new tab with the discover URL
-        chrome.tabs.create({ url: discoverUrl }, () => {
-            console.log("Tab created with URL: ", discoverUrl); // Log the tab creation
-        });
+async function lookup({entry, source, target, context}) {
+    if (!Object.hasOwn(languages, source) || !Object.hasOwn(languages, target)
+        || !entry?.trim() || entry.length > 300 || context?.length > 500) {
+        return {status: 400};
     }
+    const params = new URLSearchParams({entry, requestEntry: 'false'});
+    if (context) params.set('context', context);
+    const response = await fetch(api + '/public/discover/lookup/' + source + '/' + target + '?' + params, {
+        credentials: 'omit',
+        signal: AbortSignal.timeout(15000),
+    });
+    if (response.status !== 200) return {status: response.status};
+    const sheet = await response.json();
+    if (!Array.isArray(sheet.senses) || !Object.hasOwn(languages, sheet.language)) return {status: 502};
+    return {status: 200, sheet};
+}
+
+// The extension has no login of its own. It uses the almonium.com session.
+async function account() {
+    const response = await fetch(api + '/users/me', {
+        credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return {status: response.status};
+    const {email} = await response.json();
+    return {status: 200, email};
+}
+
+// The API accepts cookie-authenticated writes from the app's origin. Reuse its
+// isolated content script, keeping the session and CSRF token off other sites.
+async function save(card) {
+    const member = await account();
+    if (member.status !== 200) return member;
+
+    const ready = tab => chrome.tabs.sendMessage(tab.id, {action: 'reviewReady'}).catch(() => false);
+    // Never automatically retry a write, even if the tab closes mid-request.
+    const write = tab => chrome.tabs.sendMessage(tab.id, {action: 'createCard', card});
+    const tabs = await chrome.tabs.query({url: app + '/*', discarded: false});
+    for (const tab of tabs) {
+        if (await ready(tab)) return write(tab);
+    }
+    // A tab opened before installation won't have the content script.
+    const tab = await chrome.tabs.create({url: app + '/discover', active: false});
+    for (let i = 0; i < 40; i++) {
+        if (await ready(tab)) return write(tab);
+        await new Promise(resolve => setTimeout(resolve, 200));
+    }
+    return {status: 503};
+}
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (sender.id !== chrome.runtime.id) return;
+    let request;
+    if (message.action === 'lookup') request = lookup(message);
+    else if (message.action === 'save') request = save(message.card);
+    else if (message.action === 'account') request = account();
+    else return;
+    request.then(respond).catch(() => respond({status: 0}));
+    return true;
 });

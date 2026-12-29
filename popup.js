@@ -1,47 +1,25 @@
-document.getElementById('checkStatus').addEventListener('click', function () {
-    // Send message to background.js to trigger the API request
-    chrome.runtime.sendMessage({ action: "checkStatus" }, (response) => {
-        // Update the UI based on the response status
-        const statusElement = document.getElementById("status");
-        if (response.status === 200) {
-            statusElement.innerText = "Authenticated! Status: 200";
-        } else if (response.status === 401) {
-            statusElement.innerText = "Unauthorized! Status: 401, attempted refresh";
-        } else if (response.status === 403) {
-            statusElement.innerText = "Forbidden! Status: 403, redirecting to sign-in...";
-        } else if (response.status === "error") {
-            statusElement.innerText = "Error: " + response.error || "Unknown error";
-        } else {
-            statusElement.innerText = "Status: " + response.status + ", " + response.message;
-        }
-    });
-});
-// popup.js
-document.getElementById('togglePopup').addEventListener('click', function () {
-    // Send a message to background.js to toggle the floating icon feature
-    chrome.runtime.sendMessage({ action: "toggleFloatingIcon" });
+getSettings().then(settings => {
+    const enabled = document.getElementById('enabled');
+    enabled.checked = settings.isFloatingIconEnabled;
+    enabled.onchange = () => chrome.storage.local.set({isFloatingIconEnabled: enabled.checked});
+    for (const key of ['source', 'target']) {
+        const label = document.getElementById(key);
+        const select = languageSelect(label.textContent, settings[key], key === 'source');
+        select.onchange = () => chrome.storage.local.set({[key]: select.value});
+        label.append(select);
+    }
 });
 
-// popup.js
-document.addEventListener('DOMContentLoaded', function () {
-    const toggleButton = document.getElementById('togglePopup');
-
-    // Get the current state from chrome storage
-    chrome.storage.local.get('isFloatingIconEnabled', function (data) {
-        const isEnabled = data.isFloatingIconEnabled ?? true; // Default to true
-        toggleButton.textContent = isEnabled ? "Disable Floating Icon" : "Enable Floating Icon";
-    });
-
-    toggleButton.addEventListener('click', function () {
-        chrome.storage.local.get('isFloatingIconEnabled', function (data) {
-            const isEnabled = data.isFloatingIconEnabled ?? true;
-            const newState = !isEnabled;
-
-            // Save the new state
-            chrome.storage.local.set({ 'isFloatingIconEnabled': newState }, function () {
-                toggleButton.textContent = newState ? "Disable Floating Icon" : "Enable Floating Icon";
-                console.log(`Floating Icon is now ${newState ? "enabled" : "disabled"}`);
-            });
-        });
-    });
+chrome.runtime.sendMessage({action: 'account'}).catch(() => null).then(result => {
+    const [text, label, path] = result?.status === 200
+        ? ['Saving to ' + result.email, 'Open Review ↗', '/review']
+        : result?.status === 401
+            ? ['Not signed in. Sign in to save words.', 'Sign in or create an account ↗', '/auth']
+            : ['Couldn’t check your account.', 'Open Almonium ↗', '/discover'];
+    const link = document.createElement('a');
+    link.textContent = label;
+    link.href = 'https://almonium.com' + path;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    document.getElementById('account').replaceChildren(text, link);
 });

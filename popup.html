@@ -1,27 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <title>Almonium Auth Token</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            padding: 10px;
-        }
-
-        #status {
-            margin-top: 10px;
-            padding: 5px;
-            border: 1px solid #ccc;
-            background-color: #f9f9f9;
-        }
-    </style>
+    <meta charset="utf-8">
+    <title>Almonium</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="shared.js"></script>
+    <script defer src="popup.js"></script>
 </head>
 <body>
-<h3>Check Auth Status</h3>
-<button id="checkStatus">Check Status</button>
-<div id="status">Waiting for status...</div>
-<button id="togglePopup">Toggle Floating Icon</button>
-<script src="popup.js"></script>
+    <header><img src="icons/icon48.png" alt="">Almonium</header>
+    <div id="account" role="status">Checking your account…</div>
+    <label class="settings">Show icon on selection<input id="enabled" type="checkbox"></label>
+    <label class="settings" id="source">Reading</label>
+    <label class="settings" id="target">Translate to</label>
+    <p>Click the icon or right-click to look up selected text. Almonium receives the text and languages for lookup. Choose “Use this sentence” to send the preview too.</p>
+    <a href="https://almonium.com/discover" target="_blank" rel="noreferrer">Open Discover ↗</a> · <a href="https://almonium.com/privacy-policy#chrome-extension" target="_blank" rel="noreferrer">Privacy ↗</a>
 </body>
-
 </html>
