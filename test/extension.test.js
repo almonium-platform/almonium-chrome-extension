@@ -256,3 +256,24 @@ test('the icon never appears before its styles', async t => {
     assert.ok(visible.length);
     assert.deepEqual([...new Set(visible.map(([, width]) => width))], [36]);
 });
+
+test('almonium.com keeps its own word cards: no icon there, and saving still has its script', async t => {
+    const {context, page, select, wait} = await browser(t);
+    const body = `<html lang="en"><style>*{font:20px monospace}</style><p>${sentence}</p></html>`;
+    await context.route(/^https:\/\/(www\.)?almonium\.com\//, route => route.fulfill({contentType: 'text/html', body}));
+    await page.bringToFront();
+    // The same gesture on an ordinary page shows the icon.
+    await select();
+    await wait('.trigger');
+    for (const url of ['https://www.almonium.com/', 'https://almonium.com/read']) {
+        await page.goto(url);
+        await select();
+        assert.equal(await page.evaluate(() => getSelection().toString().trim()), 'bank');
+        await page.waitForTimeout(500);
+        assert.equal(await page.evaluate(() => document.documentElement.lastElementChild.tagName), 'BODY');
+    }
+    assert.equal(await context.serviceWorkers()[0].evaluate(async () => {
+        const [tab] = await chrome.tabs.query({url: 'https://almonium.com/*'});
+        return chrome.tabs.sendMessage(tab.id, {action: 'reviewReady'});
+    }), true);
+});
