@@ -1,6 +1,6 @@
 {
   "name": "almonium-chrome-extension",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "scripts": {
     "test": "node --test"
   },

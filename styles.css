@@ -111,3 +111,10 @@ html:has(.welcome.dark) {background: #1e1a26}
 .welcome h2 {font-size: 22px; letter-spacing: 0; margin: 34px 0 0}
 .welcome p, .welcome #account {font-size: 15px}
 .welcome .sample {font: 21px/1.6 Georgia, serif; color: var(--ink); padding: 16px 20px; border: 1px solid var(--line); border-radius: 18px}
+
+h2.sentence {font: 18px/1.4 Georgia, serif; letter-spacing: normal; max-height: 8.4em; overflow: auto}
+.passage {margin-top: 12px}
+.passage p {font: 18px/1.4 Georgia, serif; margin: 0 0 12px; user-select: text}
+.passage img {width: 176px; height: 16px}
+.dark .passage img {content: url(icons/google-translate-white.png)}
+.passage button:disabled {display: none}

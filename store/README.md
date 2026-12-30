@@ -8,7 +8,7 @@ Upload only `dist/almonium-chrome.zip` using **New item** in the [Developer Dash
 | --- | --- |
 | Name from manifest | Almonium – Dictionary & Vocabulary Builder |
 | Summary from manifest | Look up words and phrases on web pages, compare translations, and save the meaning you need to your Almonium review cards. |
-| Version | 2.0.1 |
+| Version | 2.0.2 |
 | Language and category | English, Education |
 | Detailed description | Paste [description.txt](description.txt) as plain text |
 | Homepage | https://almonium.com/discover |
@@ -17,7 +17,7 @@ Upload only `dist/almonium-chrome.zip` using **New item** in the [Developer Dash
 | Publisher | Almonium LLC, subject to account verification |
 | Distribution recommendation | Free, public, all supported regions. Use deferred publishing to control launch. No purchase is required for lookup or basic saving. |
 | Adult content | No |
-| Remote code | No. All executable code ships in the ZIP. The API returns dictionary data and save results. |
+| Remote code | No. All executable code ships in the ZIP. The API returns dictionary data, translations and save results. |
 
 ## Upload the artwork
 

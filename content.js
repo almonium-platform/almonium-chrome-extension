@@ -102,7 +102,7 @@
         const blocked = el => el?.isContentEditable || el?.closest('form,input,textarea,select,[role="textbox"]');
         if (!start || [start, parent(range.endContainer), document.activeElement].some(blocked)) return;
         const entry = selection.toString().trim();
-        if (!entry || entry.length > 300 || !range.getClientRects().length) return;
+        if (!entry || Array.from(entry).length > 2000 || !range.getClientRects().length) return;
         const language = languageCode(start.closest('[lang]')?.lang);
         return {entry, language, range};
     }

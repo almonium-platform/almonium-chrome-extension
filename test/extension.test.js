@@ -277,3 +277,67 @@ test('almonium.com keeps its own word cards: no icon there, and saving still has
         return chrome.tabs.sendMessage(tab.id, {action: 'reviewReady'});
     }), true);
 });
+
+test('sentence translation is explicit, signed in, and sends only the selection through the app', async t => {
+    const {context, popup} = await browser(t);
+    let signedIn = false;
+    const requests = [];
+    const entry = sentence.repeat(10);
+    await context.route('https://almonium.com/discover', route => route.fulfill({contentType: 'text/html', body: '<html></html>'}));
+    await context.route('https://api.almonium.com/v1/**', route => {
+        const request = route.request();
+        if (request.url().endsWith('/users/me')) return route.fulfill({status: signedIn ? 200 : 401, json: {}});
+        if (request.method() === 'GET' && !request.url().includes('/lookup/')) return route.fulfill({json: {}});
+        requests.push(request);
+        return route.fulfill({status: requests.length === 1 ? 429 : 200, headers: {
+            'Access-Control-Allow-Origin': 'https://almonium.com',
+            'Access-Control-Allow-Credentials': 'true',
+        }, json: {lines: ['Ми сиділи на березі.']}});
+    });
+    await popup.locator('[name=entry]').fill(entry);
+    await popup.locator('[name=entry]').press('Enter');
+    const action = popup.getByRole('button', {name: 'Translate with Google'});
+    await action.waitFor({timeout: 3000});
+    await action.click();
+    await popup.locator('.passage a').waitFor({timeout: 3000});
+    assert.equal(requests.length, 0);
+    signedIn = true;
+    await context.addCookies([{name: 'XSRF-TOKEN', value: 'fixture', domain: '.almonium.com', path: '/', secure: true}]);
+    await action.click();
+    await popup.getByText('Translation limit reached.', {exact: false}).waitFor({timeout: 5000});
+    await action.click();
+    await popup.getByText('Ми сиділи на березі.').waitFor({timeout: 3000});
+    assert.equal(await popup.locator('.passage img').evaluate(img => img.naturalWidth > 0), true);
+    assert.equal(requests.length, 2);
+    for (const req of requests) {
+        assert.equal(req.url(), 'https://api.almonium.com/v1/extension/translate/EN/UK');
+        assert.equal(req.headers()['x-xsrf-token'], 'fixture');
+        assert.equal(req.headers().origin, 'https://almonium.com');
+        assert.deepEqual(req.postDataJSON(), [entry]);
+    }
+    await popup.getByLabel('Swap languages').click();
+    assert.equal(await popup.locator('.passage img').count(), 0);
+    assert.equal(requests.length, 2);
+});
+
+test('inline sentences stay local until requested and can still be looked up as expressions', async t => {
+    const {context, page, click, wait, read} = await browser(t);
+    const requests = [];
+    await context.route('https://api.almonium.com/v1/**', route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.includes('/lookup/') || url.pathname.includes('/translate/')) requests.push(url);
+        return route.fulfill({json: sheet});
+    });
+    await page.bringToFront();
+    await page.locator('p').click({clickCount: 3});
+    await click('.trigger');
+    await wait('.passage button', 'Translate with Google');
+    assert.equal(await read('h2'), sentence);
+    assert.equal(requests.length, 0);
+    await click('footer button');
+    await wait('.sense');
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].pathname, '/v1/public/discover/lookup/EN/UK');
+    assert.equal(requests[0].searchParams.get('entry'), sentence);
+    await wait('.passage button', 'Translate with Google');
+});

@@ -17,7 +17,7 @@ chrome.runtime.onInstalled.addListener(({reason}) => {
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     if (info.menuItemId !== menu || info.editable) return;
     const entry = info.selectionText?.trim();
-    if (!entry || entry.length > 300) return;
+    if (!entry || Array.from(entry).length > 2000) return;
     try {
         await chrome.tabs.sendMessage(tab.id, {action: 'showCard', entry}, {frameId: info.frameId ?? 0});
     } catch {
@@ -96,11 +96,24 @@ async function save(card) {
     return write(card);
 }
 
-async function write(card) {
+async function translate({entry, source, target}) {
+    if (typeof entry !== 'string' || !entry.trim() || Array.from(entry).length > 2000
+        || source === target || !Object.hasOwn(languages, source) || !Object.hasOwn(languages, target)) {
+        return {status: 400};
+    }
+    const {status} = await account();
+    if (status !== 200) return {status};
+    return sendToApp({action: 'translateSelection', entry, source, target});
+}
 
+function write(card) {
+    return sendToApp({action: 'createCard', card});
+}
+
+async function sendToApp(message) {
     const ready = tab => chrome.tabs.sendMessage(tab.id, {action: 'reviewReady'}).catch(() => false);
     // Never automatically retry a write, even if the tab closes mid-request.
-    const send = tab => chrome.tabs.sendMessage(tab.id, {action: 'createCard', card});
+    const send = tab => chrome.tabs.sendMessage(tab.id, message);
     const tabs = await chrome.tabs.query({url: app + '/*', discarded: false});
     for (const tab of tabs) {
         if (await ready(tab)) return send(tab);
@@ -118,6 +131,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id) return;
     let request;
     if (message.action === 'lookup') request = lookup(message);
+    else if (message.action === 'translate') request = translate(message);
     else if (message.action === 'save') request = save(message.card);
     else if (message.action === 'account') request = account();
     else if (message.action === 'pending') request = chrome.storage.session.get('pending');

@@ -3,7 +3,7 @@
   "name": "Almonium – Dictionary & Vocabulary Builder",
   "short_name": "Almonium",
   "description": "Look up words and phrases on web pages, compare translations, and save the meaning you need to your Almonium review cards.",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "permissions": ["storage", "contextMenus"],
   "host_permissions": ["https://api.almonium.com/*", "https://almonium.com/*"],
   "background": {"service_worker": "background.js"},
@@ -41,7 +41,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["icons/icon48.png", "icons/logo-tint.svg", "styles.css"],
+      "resources": ["icons/icon48.png", "icons/logo-tint.svg", "icons/google-translate-color.png", "icons/google-translate-white.png", "styles.css"],
       "matches": ["http://*/*", "https://*/*"]
     }
   ]

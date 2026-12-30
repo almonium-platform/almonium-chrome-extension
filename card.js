@@ -111,18 +111,68 @@ function buildCard(box, {entry, language, preview = '', settings, onClose}) {
         body.append(section);
     }
 
+    function translationAction() {
+        const section = element('div', 'passage');
+        if (source.value === target.value) {
+            section.append(element('small', '', 'Choose another translation language to translate with Google.'));
+            return section;
+        }
+        const status = element('div', 'notice');
+        const translate = button('text', 'Translate with Google', async event => {
+            if (!event.isTrusted || translate.disabled) return;
+            translate.disabled = true;
+            status.textContent = 'Translating…';
+            const result = await chrome.runtime.sendMessage({
+                action: 'translate', entry, source: source.value, target: target.value,
+            }).catch(() => null);
+            if (!section.isConnected) return;
+            translate.disabled = false;
+            if (result?.translation) {
+                const text = element('p', '', result.translation);
+                text.dir = 'auto';
+                text.lang = target.value;
+                const credit = link('', 'https://translate.google.com/');
+                const image = element('img');
+                image.src = chrome.runtime.getURL('icons/google-translate-color.png');
+                image.alt = 'Translated by Google';
+                credit.append(image);
+                section.replaceChildren(text, credit);
+            } else if (result?.status === 401) {
+                status.replaceChildren(link('Sign in to Almonium', 'https://almonium.com/auth#sign-in'), ' and try again.');
+            } else {
+                status.textContent = result?.status === 429 ? 'Translation limit reached. Try again later.'
+                    : 'Translation unavailable. Try again.';
+            }
+        });
+        section.append(translate, status);
+        return section;
+    }
+
+    let lookupPhrase = false;
     async function load() {
         const id = ++request;
         const title = element('h2', '', entry);
         title.dir = 'auto';
-        body.replaceChildren(title, element('p', 'notice', 'Looking it up…'));
+        const passage = entry.length > 80 || entry.split(/\s+/).length > 3 || /[.!?…。！？]["»”’)]?$/u.test(entry);
+        body.replaceChildren(title);
         footer.replaceChildren(link('Open in Discover ↗', discoverUrl(entry, source.value, context)));
+        if (passage && !lookupPhrase) {
+            title.className = 'sentence';
+            body.append(translationAction());
+            if (entry.length <= 300) footer.prepend(button('text', 'Look up as a phrase', () => {
+                lookupPhrase = true;
+                load();
+            }));
+            return;
+        }
+        body.append(element('p', 'notice', 'Looking it up…'));
         const result = await chrome.runtime.sendMessage({
             action: 'lookup', entry, source: source.value, target: target.value, context,
         }).catch(() => null);
         if (id !== request || !box.isConnected) return;
         const sheet = result?.sheet;
         body.replaceChildren(title);
+        if (passage || /\s/.test(entry)) body.append(translationAction());
         if (!sheet) {
             const message = result?.status === 429 ? 'Too many lookups. Try again shortly.'
                 : result?.status === 202 ? 'This entry is being written.' : 'Couldn’t reach Discover.';
